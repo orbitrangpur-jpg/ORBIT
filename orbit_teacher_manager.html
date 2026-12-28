@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<title>ORBIT Teacher Manager</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17231f;--muted:#6c7b74;--green:#176b4b;--green2:#e7f3ec;--line:#e2e9e4;--red:#b43b3b;--amber:#9b6814}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+header{background:linear-gradient(120deg,#10251f,#1c6046);color:#fff;padding:22px 16px 18px}
+.wrap{max-width:1100px;margin:auto}header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d1e6da;font-size:13px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button,.btn{border:0;border-radius:10px;padding:10px 13px;font-weight:650;background:#edf2ee;color:#284237;cursor:pointer;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--green);color:#fff}.btn.danger{background:#faeaea;color:var(--red)}.btn.small{padding:7px 10px;font-size:12px}
+main{max-width:1100px;margin:18px auto;padding:0 12px 40px}.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 2px 9px #173b2410}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:24px;margin-top:5px}.stat em{font-style:normal;color:var(--muted);font-size:12px}
+.panel{margin-bottom:14px}.panel h2{font-size:17px;margin:0 0 13px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px}.field label{font-size:12px;color:var(--muted);font-weight:650}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d7e1da;border-radius:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--muted);font-weight:700}
+.tablewrap{overflow-x:auto}.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:700}.present{background:#e2f4e8;color:#176b4b}.absent{background:#fae8e8;color:#a33232}.leave{background:#fff2d9;color:#8a5d10}
+.muted{color:var(--muted);font-size:13px}.empty{text-align:center;color:var(--muted);padding:24px}
+.notice{background:#fff8e8;border:1px solid #f0dfb9;padding:11px 13px;border-radius:10px;color:#74521b;font-size:13px;margin-bottom:14px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:19px}main{margin-top:12px}.stat strong{font-size:21px}th,td{padding:8px 6px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>ORBIT Teacher Manager</h1><p>শিক্ষক হাজিরা ও বেতন ব্যবস্থাপনা · সম্পূর্ণ অফলাইন</p></div></header>
+<nav>
+<button class="active" data-tab="dashboard">ড্যাশবোর্ড</button>
+<button data-tab="teachers">শিক্ষক</button>
+<button data-tab="attendance">হাজিরা</button>
+<button data-tab="payments">পেমেন্ট</button>
+<button data-tab="reports">রিপোর্ট</button>
+<button data-tab="backup">ব্যাকআপ</button>
+</nav>
+<main>
+<section id="dashboard" class="page active">
+<div class="grid">
+<div class="stat"><small>মোট শিক্ষক</small><strong id="sTeachers">০</strong><em>সক্রিয় শিক্ষক</em></div>
+<div class="stat"><small>আজ উপস্থিত</small><strong id="sPresent">০</strong><em>হাজিরা দেওয়া হয়েছে</em></div>
+<div class="stat"><small>এই মাসে পরিশোধ</small><strong id="sPaid">৳০</strong><em>মোট পেমেন্ট</em></div>
+<div class="stat"><small>এই মাসে বকেয়া</small><strong id="sDue">৳০</strong><em>আনুমানিক বেতন বাকি</em></div>
+</div>
+<div class="panel"><h2>আজকের সারাংশ</h2><div id="todaySummary" class="muted">এখনো কোনো হাজিরা এন্ট্রি নেই।</div><div class="actions"><button class="btn primary" onclick="go('attendance')">আজকের হাজিরা নিন</button><button class="btn" onclick="go('payments')">পেমেন্ট যোগ করুন</button></div></div>
+<div class="notice">আপনার তথ্য এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকবে। ব্রাউজারের ডেটা মুছে ফেললে তথ্য হারাতে পারে—নিয়মিত ব্যাকআপ রাখুন।</div>
+</section>
+
+<section id="teachers" class="page">
+<div class="panel"><h2 id="teacherFormTitle">নতুন শিক্ষক যোগ করুন</h2>
+<input type="hidden" id="teacherId">
+<div class="row">
+<div class="field"><label>শিক্ষকের নাম *</label><input id="tName" placeholder="যেমন: মোঃ করিম"></div>
+<div class="field"><label>মোবাইল নম্বর</label><input id="tPhone" placeholder="01XXXXXXXXX"></div>
+<div class="field"><label>বিষয় / পদবি</label><input id="tSubject" placeholder="গণিত / পদার্থবিজ্ঞান"></div>
+<div class="field"><label>মাসিক বেতন (৳) *</label><input id="tSalary" type="number" min="0" placeholder="5000"></div>
+</div><div class="actions"><button class="btn primary" onclick="saveTeacher()">সংরক্ষণ করুন</button><button class="btn" onclick="resetTeacher()">ফর্ম পরিষ্কার</button></div></div>
+<div class="panel"><h2>শিক্ষক তালিকা</h2><div class="tablewrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>বিষয়</th><th>মাসিক বেতন</th><th>অ্যাকশন</th></tr></thead><tbody id="teacherRows"></tbody></table></div></div>
+</section>
+
+<section id="attendance" class="page">
+<div class="panel"><h2>দৈনিক হাজিরা</h2><div class="row">
+<div class="field"><label>তারিখ</label><input id="aDate" type="date"></div>
+<div class="field"><label>শিক্ষক</label><select id="aTeacher"></select></div>
+<div class="field"><label>অবস্থা</label><select id="aStatus"><option value="present">উপস্থিত</option><option value="absent">অনুপস্থিত</option><option value="leave">ছুটি</option></select></div>
+</div><div class="actions"><button class="btn primary" onclick="saveAttendance()">হাজিরা সংরক্ষণ</button></div></div>
+<div class="panel"><h2>নির্বাচিত দিনের হাজিরা</h2><div class="tablewrap"><table><thead><tr><th>শিক্ষক</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="attendanceRows"></tbody></table></div></div>
+</section>
+
+<section id="payments" class="page">
+<div class="panel"><h2>বেতন / পেমেন্ট এন্ট্রি</h2><div class="row">
+<div class="field"><label>শিক্ষক</label><select id="pTeacher"></select></div>
+<div class="field"><label>পেমেন্টের তারিখ</label><input id="pDate" type="date"></div>
+<div class="field"><label>কোন মাসের বেতন</label><input id="pMonth" type="month"></div>
+<div class="field"><label>পরিশোধের পরিমাণ (৳)</label><input id="pAmount" type="number" min="1" placeholder="5000"></div>
+<div class="field"><label>পেমেন্ট মাধ্যম</label><select id="pMethod"><option>নগদ</option><option>বিকাশ</option><option>নগদ (Nagad)</option><option>ব্যাংক</option><option>অন্যান্য</option></select></div>
+</div><div class="field" style="margin-top:10px"><label>নোট (ঐচ্ছিক)</label><input id="pNote" placeholder="যেমন: আংশিক বেতন"></div><div class="actions"><button class="btn primary" onclick="savePayment()">পেমেন্ট সংরক্ষণ</button></div></div>
+<div class="panel"><h2>পেমেন্ট হিসাব</h2><div class="row"><div class="field"><label>মাস নির্বাচন</label><input id="payFilter" type="month"></div></div><div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>শিক্ষক</th><th>বেতন মাস</th><th>মাধ্যম</th><th>টাকা</th><th>অ্যাকশন</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div>
+</section>
+
+<section id="reports" class="page">
+<div class="panel"><h2>মাসিক রিপোর্ট</h2><div class="row"><div class="field"><label>মাস নির্বাচন</label><input id="rMonth" type="month"></div><button class="btn primary" onclick="renderReport()">রিপোর্ট দেখুন</button></div><div id="reportOutput" style="margin-top:15px"></div></div>
+</section>
+
+<section id="backup" class="page">
+<div class="panel"><h2>ডেটা ব্যাকআপ ও পুনরুদ্ধার</h2><p class="muted">নতুন ফোনে নেওয়া বা নিরাপদে রাখার জন্য JSON ব্যাকআপ ডাউনলোড করুন।</p><div class="actions"><button class="btn primary" onclick="exportData()">ব্যাকআপ ডাউনলোড</button><label class="btn" style="display:inline-flex;align-items:center">ব্যাকআপ থেকে ফিরিয়ে আনুন<input type="file" accept=".json,application/json" onchange="importData(event)" style="display:none"></label></div></div>
+<div class="panel"><h2>ডেটা মুছে ফেলা</h2><p class="muted">এটি করলে এই অ্যাপের সব শিক্ষক, হাজিরা ও পেমেন্টের তথ্য মুছে যাবে। আগে ব্যাকআপ নিন।</p><button class="btn danger" onclick="clearAll()">সব ডেটা মুছুন</button></div>
+</section>
+</main>
+<script>
+const KEY='orbit_teacher_manager_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"teachers":[],"attendance":[],"payments":[]}');
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const bn=n=>Number(n||0).toLocaleString('bn-BD');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function go(tab){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='reports')renderReport()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+function teacherName(id){return db.teachers.find(t=>t.id===id)?.name||'মুছে ফেলা শিক্ষক'}
+function saveTeacher(){let id=$('teacherId').value,name=$('tName').value.trim(),salary=Number($('tSalary').value);if(!name||$('tSalary').value===''||salary<0)return alert('শিক্ষকের নাম ও সঠিক বেতন লিখুন।');let obj={id:id||String(Date.now()),name,phone:$('tPhone').value.trim(),subject:$('tSubject').value.trim(),salary};if(id)db.teachers=db.teachers.map(t=>t.id===id?obj:t);else db.teachers.push(obj);resetTeacher();persist()}
+function resetTeacher(){$('teacherId').value='';$('tName').value='';$('tPhone').value='';$('tSubject').value='';$('tSalary').value='';$('teacherFormTitle').textContent='নতুন শিক্ষক যোগ করুন'}
+function editTeacher(id){let t=db.teachers.find(x=>x.id===id);if(!t)return;$('teacherId').value=t.id;$('tName').value=t.name;$('tPhone').value=t.phone;$('tSubject').value=t.subject;$('tSalary').value=t.salary;$('teacherFormTitle').textContent='শিক্ষকের তথ্য সম্পাদনা';go('teachers');window.scrollTo(0,0)}
+function deleteTeacher(id){if(confirm('শিক্ষককে তালিকা থেকে বাদ দেবেন? পুরোনো হিসাব থাকবে।')){db.teachers=db.teachers.filter(t=>t.id!==id);persist()}}
+function fillSelects(){['aTeacher','pTeacher'].forEach(id=>{let s=$(id),v=s.value;s.innerHTML='<option value="">শিক্ষক নির্বাচন</option>'+db.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');if(db.teachers.some(t=>t.id===v))s.value=v})}
+function saveAttendance(){let tid=$('aTeacher').value,date=$('aDate').value,status=$('aStatus').value;if(!tid||!date)return alert('শিক্ষক ও তারিখ নির্বাচন করুন।');let old=db.attendance.findIndex(a=>a.tid===tid&&a.date===date);let item={tid,date,status};if(old>=0)db.attendance[old]=item;else db.attendance.push(item);persist()}
+function deleteAttendance(tid,date){if(confirm('এই হাজিরা এন্ট্রি মুছবেন?')){db.attendance=db.attendance.filter(a=>!(a.tid===tid&&a.date===date));persist()}}
+function statusLabel(s){return s==='present'?'<span class="pill present">উপস্থিত</span>':s==='absent'?'<span class="pill absent">অনুপস্থিত</span>':'<span class="pill leave">ছুটি</span>'}
+function savePayment(){let tid=$('pTeacher').value,date=$('pDate').value,month=$('pMonth').value,amount=Number($('pAmount').value);if(!tid||!date||!month||amount<=0)return alert('শিক্ষক, তারিখ, বেতন মাস ও সঠিক টাকা দিন।');db.payments.push({id:String(Date.now()),tid,date,month,amount,method:$('pMethod').value,note:$('pNote').value.trim()});$('pAmount').value='';$('pNote').value='';persist()}
+function deletePayment(id){if(confirm('এই পেমেন্ট এন্ট্রি মুছবেন?')){db.payments=db.payments.filter(p=>p.id!==id);persist()}}
+function renderTeachers(){$('teacherRows').innerHTML=db.teachers.length?db.teachers.map(t=>`<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.phone||'—')}</td><td>${esc(t.subject||'—')}</td><td>${money(t.salary)}</td><td><button class="btn small" onclick="editTeacher('${t.id}')">এডিট</button> <button class="btn small danger" onclick="deleteTeacher('${t.id}')">বাদ</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">এখনো কোনো শিক্ষক যোগ করা হয়নি।</td></tr>'}
+function renderAttendance(){let date=$('aDate').value;let rows=db.attendance.filter(a=>a.date===date);$('attendanceRows').innerHTML=rows.length?rows.map(a=>`<tr><td>${esc(teacherName(a.tid))}</td><td>${statusLabel(a.status)}</td><td><button class="btn small danger" onclick="deleteAttendance('${a.tid}','${a.date}')">মুছুন</button></td></tr>`).join(''):'<tr><td colspan="3" class="empty">এই তারিখে কোনো হাজিরা এন্ট্রি নেই।</td></tr>'}
+function renderPayments(){let m=$('payFilter').value;let rows=db.payments.filter(p=>!m||p.month===m).sort((a,b)=>b.date.localeCompare(a.date));$('paymentRows').innerHTML=rows.length?rows.map(p=>`<tr><td>${p.date}</td><td>${esc(teacherName(p.tid))}</td><td>${p.month}</td><td>${esc(p.method)}</td><td><b>${money(p.amount)}</b>${p.note?'<div class="muted">'+esc(p.note)+'</div>':''}</td><td><button class="btn small danger" onclick="deletePayment('${p.id}')">মুছুন</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">কোনো পেমেন্ট পাওয়া যায়নি।</td></tr>'}
+function renderReport(){let m=$('rMonth').value;if(!m)return;let pays=db.payments.filter(p=>p.month===m),total=pays.reduce((s,p)=>s+p.amount,0);let rows=db.teachers.map(t=>{let paid=pays.filter(p=>p.tid===t.id).reduce((s,p)=>s+p.amount,0);let att=db.attendance.filter(a=>a.tid===t.id&&a.date.startsWith(m));return {t,paid,due:Math.max(0,t.salary-paid),present:att.filter(a=>a.status==='present').length,absent:att.filter(a=>a.status==='absent').length,leave:att.filter(a=>a.status==='leave').length}});$('reportOutput').innerHTML=`<div class="grid"><div class="stat"><small>মোট পেমেন্ট</small><strong>${money(total)}</strong></div><div class="stat"><small>শিক্ষক সংখ্যা</small><strong>${bn(rows.length)}</strong></div></div><div class="tablewrap"><table><thead><tr><th>শিক্ষক</th><th>উপস্থিত</th><th>অনুপস্থিত</th><th>ছুটি</th><th>বেতন</th><th>পরিশোধ</th><th>বকেয়া</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.t.name)}</td><td>${bn(x.present)}</td><td>${bn(x.absent)}</td><td>${bn(x.leave)}</td><td>${money(x.t.salary)}</td><td>${money(x.paid)}</td><td>${money(x.due)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">শিক্ষক যোগ করা হয়নি।</td></tr>'}</tbody></table></div><p class="muted">বকেয়া = মাসিক নির্ধারিত বেতন − নির্বাচিত মাসে রেকর্ড করা পেমেন্ট। হাজিরা অনুযায়ী বেতন স্বয়ংক্রিয়ভাবে সমন্বয় করা হয় না।</p>`}
+function renderDashboard(){let m=monthNow(),todayRows=db.attendance.filter(a=>a.date===today()),paid=db.payments.filter(p=>p.month===m).reduce((s,p)=>s+p.amount,0),due=db.teachers.reduce((s,t)=>s+Math.max(0,t.salary-db.payments.filter(p=>p.tid===t.id&&p.month===m).reduce((a,p)=>a+p.amount,0)),0);$('sTeachers').textContent=bn(db.teachers.length);$('sPresent').textContent=bn(todayRows.filter(a=>a.status==='present').length);$('sPaid').textContent=money(paid);$('sDue').textContent=money(due);$('todaySummary').textContent=todayRows.length?`আজ মোট ${bn(todayRows.length)} জনের হাজিরা এন্ট্রি হয়েছে: উপস্থিত ${bn(todayRows.filter(a=>a.status==='present').length)}, অনুপস্থিত ${bn(todayRows.filter(a=>a.status==='absent').length)}, ছুটি ${bn(todayRows.filter(a=>a.status==='leave').length)}।`:'এখনো কোনো হাজিরা এন্ট্রি নেই।'}
+function renderAll(){fillSelects();renderTeachers();renderAttendance();renderPayments();renderDashboard();if($('rMonth').value)renderReport()}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='orbit-teacher-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.teachers)||!Array.isArray(x.attendance)||!Array.isArray(x.payments))throw 0;if(confirm('বর্তমান তথ্যের জায়গায় ব্যাকআপের তথ্য বসবে। চালিয়ে যাবেন?')){db=x;persist();alert('ব্যাকআপ সফলভাবে ফিরিয়ে আনা হয়েছে।')}}catch(_){alert('ফাইলটি সঠিক ব্যাকআপ নয়।')}e.target.value=''};r.readAsText(f)}
+function clearAll(){if(confirm('নিশ্চিত? সব তথ্য স্থায়ীভাবে মুছে যাবে।')&&confirm('শেষবার নিশ্চিত করুন—ডেটা মুছবেন?')){db={teachers:[],attendance:[],payments:[]};persist()}}
+$('aDate').value=today();$('pDate').value=today();$('pMonth').value=monthNow();$('payFilter').value=monthNow();$('rMonth').value=monthNow();$('aDate').addEventListener('change',renderAttendance);$('payFilter').addEventListener('change',renderPayments);renderAll();
+</script>
+</body></html>

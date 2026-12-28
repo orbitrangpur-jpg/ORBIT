@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>ORBIT Teacher Manager</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17231f;--muted:#5f6e67;--green:#176b4b;--line:#e2e9e4;--red:#a93232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:linear-gradient(120deg,#10251f,#1c6046);color:#fff;padding:20px 16px}header h1{font-size:21px;margin:0}header p{margin:4px 0 0;font-size:13px;color:#d1e6da}
+.wrap{max-width:1100px;margin:auto}
+nav{display:flex;gap:8px;overflow:auto;padding:10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+button,.btn{border:0;border-radius:10px;padding:10px 13px;font:inherit;font-weight:600;background:#e9efeb;color:#23382e;cursor:pointer;white-space:nowrap}
+button.on,.primary{background:var(--green);color:#fff}.danger{background:#faeaea;color:var(--red)}.sm{padding:7px 10px;font-size:12px}
+main{max-width:1100px;margin:14px auto;padding:0 12px 40px}.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:4px}
+.panel{margin-bottom:12px}h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px}label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px;font-size:12px;color:var(--muted);font-weight:600}
+input,select{width:100%;padding:10px;border:1px solid #d3ded7;border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:15px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-size:12px}
+.muted{color:var(--muted);font-size:13px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}.cal div{padding:8px 0;border-radius:8px;background:#eef2ef}.cal b{background:none}
+.cal .present{background:#bfe8cb}.cal .absent{background:#f5c2c2}.cal .leave{background:#ffe2a3}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+#print{display:none}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media print{header,nav,main,#lock{display:none!important}#print{display:block;padding:10px}th,td{white-space:normal}}
+</style>
+</head>
+<body>
+<div id="lock"><form class="panel" onsubmit="unlock(event)"><h2>পাসওয়ার্ড দিন</h2><div class="row"><input id="lockPw" type="password"></div><button class="primary">খুলুন</button></form></div>
+<header><div class="wrap"><h1>ORBIT Teacher Manager</h1><p>শিক্ষক হাজিরা ও বেতন ব্যবস্থাপনা · অফলাইন</p></div></header>
+<nav id="nav"></nav>
+<main>
+<section id="dashboard" class="page">
+<div class="grid" id="stats"></div>
+<div class="panel muted">তথ্য শুধু এই ব্রাউজারে থাকে। নিয়মিত ব্যাকআপ রাখুন।<br><span id="lastBackup"></span></div>
+</section>
+
+<section id="teachers" class="page">
+<form class="panel" onsubmit="saveTeacher(event)"><h2>শিক্ষক যোগ / সম্পাদনা</h2><input type="hidden" id="tId">
+<div class="row"><label>নাম *<input id="tName" required></label><label>মোবাইল<input id="tPhone" type="tel"></label><label>বিষয় / পদবি<input id="tSubject"></label></div>
+<div class="row"><label>মাসিক বেতন (৳) *<input id="tSalary" type="number" min="0" required></label><label>যোগদানের মাস *<input id="tJoin" type="month" required></label><label>এই বেতন কোন মাস থেকে<input id="tFrom" type="month" required></label></div>
+<button class="primary">সংরক্ষণ</button> <button type="button" onclick="resetTeacher()">পরিষ্কার</button></form>
+<div class="panel"><h2>শিক্ষক তালিকা</h2><div class="tw" id="teacherList"></div></div>
+</section>
+
+<section id="attendance" class="page">
+<div class="panel"><h2>দৈনিক হাজিরা</h2><div class="row"><label>তারিখ<input id="aDate" type="date" onchange="render()"></label><button onclick="allPresent()">বাকি সবাই উপস্থিত</button></div><div class="tw" id="attList"></div></div>
+<div class="panel"><h2>হাজিরার ক্যালেন্ডার</h2><div class="row"><label>শিক্ষক<select id="cTeacher" onchange="render()"></select></label><label>মাস<input id="cMonth" type="month" onchange="render()"></label></div><div class="cal" id="cal"></div><p class="muted">সবুজ: উপস্থিত · লাল: অনুপস্থিত · হলুদ: ছুটি</p></div>
+</section>
+
+<section id="payments" class="page">
+<form class="panel" onsubmit="savePayment(event)"><h2>বেতন পরিশোধ</h2>
+<div class="row"><label>শিক্ষক<select id="pTeacher" required></select></label><label>তারিখ<input id="pDate" type="date" required></label><label>কোন মাসের বেতন<input id="pMonth" type="month" required></label></div>
+<div class="row"><label>টাকা<input id="pAmount" type="number" min="1" required></label><label>মাধ্যম<select id="pMethod"><option>নগদ টাকা</option><option>বিকাশ</option><option>Nagad</option><option>ব্যাংক</option><option>অন্যান্য</option></select></label><label>নোট<input id="pNote"></label></div>
+<button class="primary">সংরক্ষণ</button></form>
+<div class="panel"><h2>পেমেন্ট তালিকা</h2><div class="row"><label>বেতন মাস<input id="payFilter" type="month" onchange="render()"></label></div><div class="tw" id="payList"></div></div>
+</section>
+
+<section id="reports" class="page">
+<div class="panel"><h2>মাসিক রিপোর্ট</h2><div class="row"><label>মাস<input id="rMonth" type="month" onchange="render()"></label><button class="primary" onclick="printIt($('report').innerHTML)">প্রিন্ট / PDF</button></div><div class="tw" id="report"></div></div>
+<div class="panel"><h2>শিক্ষকভিত্তিক হিসাব</h2><div class="row"><label>শিক্ষক<select id="lTeacher" onchange="render()"></select></label><button onclick="printIt($('ledger').innerHTML)">প্রিন্ট / PDF</button></div><div class="tw" id="ledger"></div></div>
+</section>
+
+<section id="backup" class="page">
+<div class="panel"><h2>ব্যাকআপ</h2><p class="muted">অন্য ডিভাইসে নিতে ফাইলটি ডাউনলোড করে সেখানে ফিরিয়ে আনুন। ফিরিয়ে আনলে সেখানকার তথ্য প্রতিস্থাপিত হয়, একত্র হয় না।</p><button class="primary" onclick="exportData()">ব্যাকআপ ডাউনলোড</button> <label>ব্যাকআপ ফিরিয়ে আনুন<input type="file" accept=".json" onchange="importData(event)"></label></div>
+<div class="panel"><h2>সেটিংস</h2><div class="row"><label>অনুপস্থিতিতে বেতন কর্তন<select id="deduct" onchange="db.settings.deduct=this.value==='1';persist()"><option value="0">বন্ধ</option><option value="1">প্রতি অনুপস্থিত দিনে বেতনের ৩০ ভাগের ১ ভাগ</option></select></label></div><button onclick="setPassword()">পাসওয়ার্ড সেট / বাতিল</button><p class="muted">পাসওয়ার্ড সাধারণ লক মাত্র; তথ্য এনক্রিপ্ট হয় না। ভুলে গেলে ব্রাউজার ডেটা মুছতে হবে।</p></div>
+<div class="panel"><button class="danger" onclick="clearAll()">সব ডেটা মুছুন</button></div>
+</section>
+</main>
+<div id="print"></div>
+<script>
+const KEY='orbit_teacher_manager_v1',PW='orbit_tm_pw';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const monthNow=()=>today().slice(0,7);
+const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const SL={present:'উপস্থিত',absent:'অনুপস্থিত',leave:'ছুটি'};
+
+// Validates and upgrades old or imported data
+function clean(x){
+  if(!x||!Array.isArray(x.teachers)||!Array.isArray(x.attendance)||!Array.isArray(x.payments))throw 0;
+  const id=v=>String(v).replace(/[^\w-]/g,''),str=v=>String(v??''),isM=v=>/^\d{4}-\d{2}$/.test(v),isD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v),num=v=>Math.max(0,Number(v)||0);
+  const attendance=x.attendance.filter(a=>isD(a.date)&&SL[a.status]).map(a=>({tid:id(a.tid),date:a.date,status:a.status}));
+  const payments=x.payments.filter(p=>isD(p.date)&&isM(p.month)).map(p=>({id:id(p.id),tid:id(p.tid),date:p.date,month:p.month,amount:num(p.amount),method:str(p.method),note:str(p.note)}));
+  const teachers=x.teachers.map(t=>{
+    const tid=id(t.id);
+    const months=[...payments.filter(p=>p.tid===tid).map(p=>p.month),...attendance.filter(a=>a.tid===tid).map(a=>a.date.slice(0,7))].sort();
+    const join=isM(t.join)?t.join:(months[0]||monthNow());
+    let history=(Array.isArray(t.history)?t.history:[]).filter(h=>isM(h.from)).map(h=>({from:h.from,salary:num(h.salary)}));
+    if(!history.length)history=[{from:join,salary:num(t.salary)}];
+    return {id:tid,name:str(t.name),phone:str(t.phone),subject:str(t.subject),salary:num(t.salary),join,history,left:isM(t.left)?t.left:''};
+  });
+  return {teachers,attendance,payments,settings:{deduct:!!x.settings?.deduct,backup:isD(x.settings?.backup)?x.settings.backup:''}};
+}
+let db={teachers:[],attendance:[],payments:[],settings:{}},broken=false;
+try{const raw=localStorage.getItem(KEY);if(raw)db=clean(JSON.parse(raw))}catch(e){broken=true;alert('সংরক্ষিত তথ্য পড়া যায়নি। পুরোনো তথ্য রক্ষা করতে সেভ বন্ধ রাখা হলো। ব্যাকআপ ফিরিয়ে আনুন।')}
+function persist(){
+  if(!broken){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('তথ্য সেভ হয়নি! এখনই ব্যাকআপ ডাউনলোড করুন।')}}
+  render();
+}
+const byId=id=>db.teachers.find(t=>t.id===id);
+const tname=id=>byId(id)?.name||'অজানা শিক্ষক';
+const active=(t,m)=>m>=t.join&&(!t.left||m<=t.left);
+function salaryOf(t,m){const h=[...t.history].sort((a,b)=>a.from.localeCompare(b.from));let s=h[0].salary;h.forEach(x=>{if(x.from<=m)s=x.salary});return s}
+const att=(tid,m)=>db.attendance.filter(a=>a.tid===tid&&a.date.startsWith(m));
+function payable(t,m){
+  if(!active(t,m))return 0;
+  const s=salaryOf(t,m),ab=att(t.id,m).filter(a=>a.status==='absent').length;
+  return db.settings.deduct?Math.max(0,Math.round(s-s/30*ab)):s;
+}
+const paidFor=(tid,m)=>db.payments.filter(p=>p.tid===tid&&p.month===m).reduce((s,p)=>s+p.amount,0);
+function nextMonth(m){let [y,n]=m.split('-').map(Number);return n===12?(y+1)+'-01':y+'-'+pad(n+1)}
+// Positive: due. Negative: advance.
+function balance(t,upto){let b=0;for(let m=t.join;m<=upto;m=nextMonth(m))b+=payable(t,m)-paidFor(t.id,m);
+  return b-db.payments.filter(p=>p.tid===t.id&&(p.month<t.join||p.month>upto&&upto>=monthNow())).reduce((s,p)=>s+p.amount,0)}
+const bal=n=>n<0?'অগ্রিম '+money(-n):money(n);
+const table=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${head.length}" class="muted">কোনো তথ্য নেই</td></tr>`}</tbody></table>`;
+const tr=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+
+const TABS={dashboard:'ড্যাশবোর্ড',teachers:'শিক্ষক',attendance:'হাজিরা',payments:'পেমেন্ট',reports:'রিপোর্ট',backup:'ব্যাকআপ'};
+$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-t="${k}" onclick="go('${k}')">${v}</button>`).join('');
+function go(t){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===t));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t))}
+
+function render(){
+  const m=monthNow(),d=today(),cur=db.teachers.filter(t=>active(t,m));
+  const stat=(a,b)=>`<div class="stat"><small>${a}</small><strong>${b}</strong></div>`;
+  $('stats').innerHTML=stat('সক্রিয় শিক্ষক',cur.length)+stat('আজ উপস্থিত',db.attendance.filter(a=>a.date===d&&a.status==='present').length)+stat('এই মাসের বেতনে পরিশোধ',money(db.payments.filter(p=>p.month===m).reduce((s,p)=>s+p.amount,0)))+stat('মোট বকেয়া (আগের মাসসহ)',money(db.teachers.reduce((s,t)=>s+Math.max(0,balance(t,m)),0)));
+  $('lastBackup').textContent=db.settings.backup?'শেষ ব্যাকআপ: '+db.settings.backup:'এখনো ব্যাকআপ নেওয়া হয়নি।';
+  $('deduct').value=db.settings.deduct?'1':'0';
+  ['pTeacher','cTeacher','lTeacher'].forEach(i=>{const s=$(i),v=s.value;s.innerHTML='<option value="">শিক্ষক নির্বাচন</option>'+db.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}${t.left?' (সাবেক)':''}</option>`).join('');s.value=byId(v)?v:''});
+  $('teacherList').innerHTML=table(['নাম','মোবাইল','বিষয়','বেতন','যোগদান','অ্যাকশন'],db.teachers.map(t=>tr([esc(t.name)+(t.left?' <span class="muted">(সাবেক)</span>':''),esc(t.phone||'—'),esc(t.subject||'—'),money(salaryOf(t,m)),t.join,`<button class="sm" onclick="editTeacher('${t.id}')">এডিট</button> <button class="sm danger" onclick="toggleLeft('${t.id}')">${t.left?'ফিরিয়ে নিন':'বাদ'}</button>`])));
+  const ad=$('aDate').value;
+  $('attList').innerHTML=table(['শিক্ষক','হাজিরা'],db.teachers.filter(t=>active(t,ad.slice(0,7))).map(t=>{const a=db.attendance.find(a=>a.tid===t.id&&a.date===ad);return tr([esc(t.name),Object.entries(SL).map(([k,v])=>`<button class="sm ${a?.status===k?'on':''}" onclick="mark('${t.id}','${k}')">${v}</button>`).join(' ')])}));
+  const ct=$('cTeacher').value,cm=$('cMonth').value;let c='';
+  if(ct&&cm){const [y,n]=cm.split('-').map(Number);c=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'].map(x=>`<b>${x}</b>`).join('')+'<b></b>'.repeat(new Date(y,n-1,1).getDay());for(let i=1;i<=new Date(y,n,0).getDate();i++){const a=db.attendance.find(a=>a.tid===ct&&a.date===cm+'-'+pad(i));c+=`<div class="${a?a.status:''}">${i}</div>`}}
+  $('cal').innerHTML=c;
+  const pf=$('payFilter').value;
+  $('payList').innerHTML=table(['তারিখ','শিক্ষক','বেতন মাস','মাধ্যম','টাকা','অ্যাকশন'],db.payments.filter(p=>!pf||p.month===pf).sort((a,b)=>b.date.localeCompare(a.date)).map(p=>tr([p.date,esc(tname(p.tid)),p.month,esc(p.method),money(p.amount)+(p.note?`<div class="muted">${esc(p.note)}</div>`:''),`<button class="sm" onclick="receipt('${p.id}')">রসিদ</button> <button class="sm danger" onclick="delPayment('${p.id}')">মুছুন</button>`])));
+  const rm=$('rMonth').value;
+  if(rm){const list=db.teachers.filter(t=>active(t,rm)||paidFor(t.id,rm));$('report').innerHTML=`<h2>ORBIT · মাসিক রিপোর্ট ${rm}</h2><p>মোট পরিশোধ: ${money(db.payments.filter(p=>p.month===rm).reduce((s,p)=>s+p.amount,0))}</p>`+table(['শিক্ষক','উপস্থিত','অনুপস্থিত','ছুটি','প্রাপ্য','পরিশোধ','এ মাসের বাকি','মোট জের'],list.map(t=>{const a=att(t.id,rm),n=k=>a.filter(x=>x.status===k).length;return tr([esc(t.name),n('present'),n('absent'),n('leave'),money(payable(t,rm)),money(paidFor(t.id,rm)),bal(payable(t,rm)-paidFor(t.id,rm)),bal(balance(t,rm))])}))}
+  const lt=byId($('lTeacher').value);let rows=[];
+  if(lt){const end=[m,...db.payments.filter(p=>p.tid===lt.id).map(p=>p.month)].sort().pop();let b=0;for(let x=lt.join;x<=end;x=nextMonth(x)){const due=x<=m?payable(lt,x):0,pd=paidFor(lt.id,x);b+=due-pd;rows.push(tr([x,money(due),money(pd),bal(b)]))}}
+  $('ledger').innerHTML=lt?`<h2>${esc(lt.name)} · বেতনের হিসাব</h2>`+table(['মাস','প্রাপ্য','পরিশোধ','জের'],rows):'';
+}
+
+function resetTeacher(){['tId','tName','tPhone','tSubject','tSalary'].forEach(i=>$(i).value='');$('tJoin').value=$('tFrom').value=monthNow()}
+function saveTeacher(e){
+  e.preventDefault();
+  const name=$('tName').value.trim();if(!name)return alert('নাম লিখুন।');
+  const old=byId($('tId').value),salary=Number($('tSalary').value),join=$('tJoin').value;
+  let history=[{from:join,salary}];
+  if(old){
+    let h=old.history.map(x=>({...x}));
+    if(join!==old.join){h.sort((a,b)=>a.from.localeCompare(b.from));h=h.filter((x,i)=>!h[i+1]||h[i+1].from>join);h[0].from=join}
+    const from=$('tFrom').value<join?join:$('tFrom').value;
+    if(salary!==old.salary)h=[...h.filter(x=>x.from<from),{from,salary}];
+    history=h;
+  }
+  const t={id:old?old.id:uid(),name,phone:$('tPhone').value.trim(),subject:$('tSubject').value.trim(),salary,join,history,left:old?old.left:''};
+  if(old)db.teachers[db.teachers.indexOf(old)]=t;else db.teachers.push(t);
+  resetTeacher();persist();
+}
+function editTeacher(id){const t=byId(id);$('tId').value=id;$('tName').value=t.name;$('tPhone').value=t.phone;$('tSubject').value=t.subject;$('tSalary').value=t.salary;$('tJoin').value=t.join;$('tFrom').value=monthNow();scrollTo(0,0)}
+function toggleLeft(id){const t=byId(id);if(t.left){if(!confirm('আবার সক্রিয় করবেন? মাঝের মাসগুলোর বেতনও হিসাবে আসবে।'))return;t.left=''}else{if(!confirm('বাদ দেবেন? এই মাস পর্যন্ত বেতন হিসাব হবে, পুরোনো তথ্য থাকবে।'))return;t.left=monthNow()}persist()}
+function setAtt(tid,date,status){db.attendance=db.attendance.filter(a=>!(a.tid===tid&&a.date===date));if(status)db.attendance.push({tid,date,status})}
+function mark(tid,status){const d=$('aDate').value;if(!d)return;const a=db.attendance.find(a=>a.tid===tid&&a.date===d);setAtt(tid,d,a?.status===status?'':status);persist()}
+function allPresent(){const d=$('aDate').value;if(!d)return;db.teachers.filter(t=>active(t,d.slice(0,7))&&!db.attendance.some(a=>a.tid===t.id&&a.date===d)).forEach(t=>setAtt(t.id,d,'present'));persist()}
+function savePayment(e){
+  e.preventDefault();
+  const t=byId($('pTeacher').value),month=$('pMonth').value,amount=Number($('pAmount').value);if(!t)return;
+  if(paidFor(t.id,month)+amount>payable(t,month)&&!confirm('এই মাসের প্রাপ্যের চেয়ে বেশি দেওয়া হচ্ছে। সংরক্ষণ করবেন?'))return;
+  db.payments.push({id:uid(),tid:t.id,date:$('pDate').value,month,amount,method:$('pMethod').value,note:$('pNote').value.trim()});
+  $('pAmount').value=$('pNote').value='';persist();
+}
+function delPayment(id){if(confirm('এই পেমেন্ট মুছবেন?')){db.payments=db.payments.filter(p=>p.id!==id);persist()}}
+function printIt(html){if(!html)return alert('আগে তথ্য নির্বাচন করুন।');$('print').innerHTML=html;print()}
+function receipt(id){const p=db.payments.find(p=>p.id===id);printIt(`<h2>ORBIT · বেতন পরিশোধের রসিদ</h2>`+table(['বিষয়','তথ্য'],[['রসিদ নং',p.id],['শিক্ষক',esc(tname(p.tid))],['তারিখ',p.date],['বেতন মাস',p.month],['পরিমাণ',money(p.amount)],['মাধ্যম',esc(p.method)],['নোট',esc(p.note||'—')]].map(tr))+'<p style="margin-top:50px">গ্রহীতার স্বাক্ষর: ____________</p><p>প্রদানকারীর স্বাক্ষর: ____________</p>')}
+function exportData(){
+  db.settings.backup=today();persist();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'})),a=document.createElement('a');
+  a.href=url;a.download='orbit-teacher-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const x=clean(JSON.parse(r.result));if(confirm(`বর্তমান তথ্য মুছে ব্যাকআপ বসবে (${x.teachers.length} জন শিক্ষক)। চালিয়ে যাবেন?`)){db=x;broken=false;persist();alert('ফিরিয়ে আনা হয়েছে।')}}catch(_){alert('ফাইলটি সঠিক ব্যাকআপ নয়।')}e.target.value=''};
+  r.readAsText(f);
+}
+function clearAll(){if(confirm('সব তথ্য স্থায়ীভাবে মুছবেন?')&&confirm('শেষবার নিশ্চিত করুন।')){db={teachers:[],attendance:[],payments:[],settings:{}};broken=false;persist()}}
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return String(h)};
+function setPassword(){
+  const p=prompt('নতুন পাসওয়ার্ড (বাতিল করতে খালি রাখুন):');if(p===null)return;
+  if(p&&prompt('আবার লিখুন:')!==p)return alert('মেলেনি।');
+  p?localStorage.setItem(PW,hash(p)):localStorage.removeItem(PW);alert(p?'পাসওয়ার্ড সেট হয়েছে।':'পাসওয়ার্ড বাতিল হয়েছে।');
+}
+function unlock(e){e.preventDefault();if(hash($('lockPw').value)===localStorage.getItem(PW))$('lock').style.display='none';else alert('ভুল পাসওয়ার্ড।')}
+if(localStorage.getItem(PW))$('lock').style.display='flex';
+$('aDate').value=$('pDate').value=today();['cMonth','pMonth','payFilter','rMonth'].forEach(i=>$(i).value=monthNow());
+resetTeacher();go('dashboard');render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
